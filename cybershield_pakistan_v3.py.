@@ -1,0 +1,739 @@
+
+import math
+import streamlit as st
+import pandas as pd
+
+st.set_page_config(
+    page_title="CyberShield Pakistan",
+    page_icon="🛡️",
+    layout="wide"
+)
+
+st.title("🛡️ CyberShield Pakistan")
+st.subheader("Cyber Insurance Underwriting & Actuarial Pricing Platform")
+st.caption("Academic prototype. All premiums and assumptions are illustrative.")
+
+# ---------------- FUNCTIONS ----------------
+
+def money(x):
+    return f"PKR {x:,.0f}"
+
+def classify(score):
+    if score <= 25:
+        return "Low", 0.80
+    elif score <= 50:
+        return "Moderate", 1.00
+    elif score <= 75:
+        return "High", 1.35
+    return "Very High", 1.75
+
+# ---------------- SIDEBAR ----------------
+
+st.sidebar.title("CyberShield Pakistan")
+
+page = st.sidebar.radio(
+    "Select Section",
+    [
+        "Company Information",
+        "Cybersecurity Controls",
+        "Exposure Assessment",
+        "Insurance Requirements",
+        "Final Dashboard",
+        "Portfolio Calculator",
+        "Formula Guide"
+    ]
+)
+
+# ---------------- SESSION STORAGE ----------------
+
+if "company" not in st.session_state:
+    st.session_state.company = {}
+
+if "controls" not in st.session_state:
+    st.session_state.controls = {}
+
+if "exposure" not in st.session_state:
+    st.session_state.exposure = {}
+
+if "insurance" not in st.session_state:
+    st.session_state.insurance = {}
+
+# ---------------- 1 COMPANY INFORMATION ----------------
+
+if page == "Company Information":
+
+    st.header("1. Company Information")
+
+    with st.form("company_form"):
+
+        name = st.text_input("Company Name")
+
+        business = st.selectbox(
+            "Business Type",
+            [
+                "Software development house",
+                "IT consulting company",
+                "SaaS company",
+                "Cloud service provider",
+                "Web and mobile application developer",
+                "Technology startup"
+            ]
+        )
+
+        employees = st.number_input(
+            "Number of Employees",
+            min_value=1,
+            value=50
+        )
+
+        revenue = st.number_input(
+            "Annual Revenue (PKR)",
+            min_value=0,
+            value=20000000,
+            step=500000
+        )
+
+        years = st.number_input(
+            "Years in Operation",
+            min_value=0,
+            value=3
+        )
+
+        incident = st.selectbox(
+            "Previous Cyber Incident?",
+            ["No", "Yes", "Not sure"]
+        )
+
+        data = st.selectbox(
+            "Type of Information Handled",
+            [
+                "Basic business information",
+                "Customer personal information",
+                "Financial/payment information",
+                "Sensitive client information",
+                "Combination of these"
+            ]
+        )
+
+        submitted = st.form_submit_button("Save Company Information")
+
+        if submitted:
+            if not name.strip():
+                st.error("Please enter company name.")
+            else:
+                st.session_state.company = {
+                    "name": name,
+                    "business": business,
+                    "employees": employees,
+                    "revenue": revenue,
+                    "years": years,
+                    "incident": incident,
+                    "data": data
+                }
+                st.success("Company information saved!")
+
+# ---------------- 2 CYBERSECURITY CONTROLS ----------------
+
+elif page == "Cybersecurity Controls":
+
+    st.header("2. Cybersecurity Controls")
+
+    st.write("Select the current security position of the company.")
+
+    controls_list = [
+        "Firewall installed and maintained",
+        "Antivirus / endpoint protection",
+        "Multi-factor authentication (MFA)",
+        "Regular backups",
+        "Employee cybersecurity training",
+        "Written incident response plan",
+        "Regular software updates",
+        "Security testing / vulnerability assessment"
+    ]
+
+    with st.form("controls_form"):
+
+        answers = {}
+
+        for control in controls_list:
+
+            answers[control] = st.selectbox(
+                control,
+                ["No", "Yes", "Not sure"],
+                key=control
+            )
+
+        submitted = st.form_submit_button(
+            "Save Cybersecurity Assessment"
+        )
+
+        if submitted:
+
+            st.session_state.controls = answers
+
+            st.success("Security controls saved!")
+
+    if st.session_state.controls:
+
+        implemented = sum(
+            value == "Yes"
+            for value in st.session_state.controls.values()
+        )
+
+        st.metric(
+            "Implemented Controls",
+            f"{implemented}/8"
+        )
+
+        st.progress(implemented / 8)
+
+# ---------------- 3 EXPOSURE ASSESSMENT ----------------
+
+elif page == "Exposure Assessment":
+
+    st.header("3. Cyber Exposure Assessment")
+
+    with st.form("exposure_form"):
+
+        cloud = st.selectbox(
+            "Does the company use cloud services?",
+            ["No", "Yes", "Not sure"]
+        )
+
+        payments = st.selectbox(
+            "Does the company process online payments?",
+            ["No", "Yes", "Not sure"]
+        )
+
+        remote = st.selectbox(
+            "Does the company allow remote access?",
+            ["No", "Yes", "Not sure"]
+        )
+
+        third_party = st.selectbox(
+            "Do third parties access company systems?",
+            ["No", "Yes", "Not sure"]
+        )
+
+        submitted = st.form_submit_button(
+            "Save Exposure Assessment"
+        )
+
+        if submitted:
+
+            st.session_state.exposure = {
+                "cloud": cloud,
+                "payments": payments,
+                "remote": remote,
+                "third_party": third_party
+            }
+
+            st.success("Exposure assessment saved!")
+
+# ---------------- 4 INSURANCE REQUIREMENTS ----------------
+
+elif page == "Insurance Requirements":
+
+    st.header("4. Insurance Requirements")
+
+    with st.form("insurance_form"):
+
+        limit = st.number_input(
+            "Requested Coverage Limit (PKR)",
+            min_value=100000,
+            value=5000000,
+            step=500000
+        )
+
+        deductible = st.number_input(
+            "Deductible (PKR)",
+            min_value=0,
+            value=100000,
+            step=25000
+        )
+
+        coverage = st.multiselect(
+            "Select Required Coverage",
+            [
+                "Data breach expenses",
+                "Ransomware and cyber extortion",
+                "Business interruption",
+                "Legal expenses",
+                "Data restoration",
+                "Third-party liability"
+            ]
+        )
+
+        submitted = st.form_submit_button(
+            "Save Insurance Requirements"
+        )
+
+        if submitted:
+
+            st.session_state.insurance = {
+                "limit": limit,
+                "deductible": deductible,
+                "coverage": coverage
+            }
+
+            st.success("Insurance requirements saved!")
+
+# ---------------- 5 FINAL DASHBOARD ----------------
+
+elif page == "Final Dashboard":
+
+    st.header("5. Company Risk Assessment Dashboard")
+
+    company = st.session_state.company
+    controls = st.session_state.controls
+    exposure = st.session_state.exposure
+    insurance = st.session_state.insurance
+
+    if not all([company, controls, exposure, insurance]):
+
+        st.warning(
+            "Please complete all four application sections first."
+        )
+
+    else:
+
+        if st.button("Generate Final Assessment"):
+
+            implemented = sum(
+                value == "Yes"
+                for value in controls.values()
+            )
+
+            if implemented == 0:
+
+                risk_score = 100
+
+            else:
+
+                control_risk = (
+                    (8 - implemented) / 8
+                ) * 60
+
+                data_risk = {
+                    "Basic business information": 3,
+                    "Customer personal information": 8,
+                    "Financial/payment information": 12,
+                    "Sensitive client information": 12,
+                    "Combination of these": 12
+                }[company["data"]]
+
+                incident_risk = {
+                    "No": 0,
+                    "Yes": 15,
+                    "Not sure": 8
+                }[company["incident"]]
+
+                exposure_risk = 0
+
+                for answer in exposure.values():
+
+                    if answer == "Yes":
+                        exposure_risk += 3
+
+                    elif answer == "Not sure":
+                        exposure_risk += 1.5
+
+                risk_score = round(
+                    min(
+                        100,
+                        control_risk
+                        + data_risk
+                        + incident_risk
+                        + exposure_risk
+                    )
+                )
+
+            category, risk_factor = classify(risk_score)
+
+            coverage_limit = insurance["limit"]
+            deductible = insurance["deductible"]
+
+            base_rate = 0.02
+
+            base_premium = coverage_limit * base_rate
+
+            deductible_credit = min(
+                0.20,
+                deductible / max(coverage_limit, 1) * 0.50
+            )
+
+            size_loading = min(
+                0.15,
+                max(0, company["employees"] - 20) * 0.001
+            )
+
+            annual_premium = (
+                base_premium
+                * risk_factor
+                * (1 - deductible_credit + size_loading)
+            )
+
+            frequency = {
+                "Low": 0.06,
+                "Moderate": 0.10,
+                "High": 0.16,
+                "Very High": 0.24
+            }[category]
+
+            severity = coverage_limit * 0.20
+
+            expected_claim = frequency * severity
+
+            st.subheader(company["name"])
+
+            col1, col2, col3, col4 = st.columns(4)
+
+            col1.metric(
+                "Risk Score",
+                f"{risk_score}/100"
+            )
+
+            col2.metric(
+                "Risk Category",
+                category
+            )
+
+            col3.metric(
+                "Annual Premium",
+                money(annual_premium)
+            )
+
+            col4.metric(
+                "Expected Claim Cost",
+                money(expected_claim)
+            )
+
+            st.divider()
+
+            st.subheader("Cybersecurity Performance")
+
+            st.progress(implemented / 8)
+
+            st.write(
+                f"Security controls implemented: {implemented}/8"
+            )
+
+            chart_data = pd.DataFrame({
+                "Status": ["Implemented", "Not implemented"],
+                "Controls": [
+                    implemented,
+                    8 - implemented
+                ]
+            })
+
+            st.bar_chart(
+                chart_data.set_index("Status")
+            )
+
+            st.divider()
+
+            st.subheader("Individual Premium Calculation")
+
+            st.write("Coverage Limit:", money(coverage_limit))
+
+            st.write("Base Rate:", "2%")
+
+            st.write("Base Premium:", money(base_premium))
+
+            st.write("Risk Factor:", risk_factor)
+
+            st.write(
+                "Deductible Credit:",
+                f"{deductible_credit * 100:.2f}%"
+            )
+
+            st.write(
+                "Company Size Loading:",
+                f"{size_loading * 100:.2f}%"
+            )
+
+            st.success(
+                f"Indicative Annual Premium: {money(annual_premium)}"
+            )
+
+            st.write(
+                "Expected Claim Frequency:",
+                f"{frequency * 100:.1f}%"
+            )
+
+            st.write(
+                "Expected Claim Severity:",
+                money(severity)
+            )
+
+            st.write(
+                "Expected Claim Cost:",
+                money(expected_claim)
+            )
+
+            st.divider()
+
+            st.subheader("Underwriting Recommendation")
+
+            if risk_score >= 85:
+
+                st.error(
+                    "Refer for specialist review. "
+                    "Significant cybersecurity improvements may be required."
+                )
+
+            elif risk_score >= 65:
+
+                st.warning(
+                    "Conditional review. Further assessment is recommended."
+                )
+
+            else:
+
+                st.success(
+                    "Proceed to full underwriting review."
+                )
+
+            st.caption(
+                "This is an illustrative recommendation, not an actual insurance approval."
+            )
+
+            st.divider()
+
+            st.subheader("Company Summary")
+
+            summary = pd.DataFrame({
+                "Item": [
+                    "Company",
+                    "Business Type",
+                    "Employees",
+                    "Annual Revenue",
+                    "Risk Score",
+                    "Risk Category",
+                    "Controls Implemented",
+                    "Coverage Limit",
+                    "Annual Premium"
+                ],
+
+                "Result": [
+                    company["name"],
+                    company["business"],
+                    company["employees"],
+                    money(company["revenue"]),
+                    f"{risk_score}/100",
+                    category,
+                    f"{implemented}/8",
+                    money(coverage_limit),
+                    money(annual_premium)
+                ]
+            })
+
+            st.dataframe(
+                summary,
+                use_container_width=True,
+                hide_index=True
+            )
+
+            st.download_button(
+                "Download Assessment Report",
+                summary.to_csv(index=False),
+                file_name="CyberShield_Assessment.csv",
+                mime="text/csv"
+            )
+
+# ---------------- 6 PORTFOLIO CALCULATOR ----------------
+
+elif page == "Portfolio Calculator":
+
+    st.header("6. Portfolio Financial Calculator")
+
+    with st.form("portfolio_form"):
+
+        customers = st.number_input(
+            "Number of Insured Companies",
+            min_value=1,
+            value=100
+        )
+
+        premium = st.number_input(
+            "Average Annual Premium per Company",
+            min_value=0,
+            value=200000
+        )
+
+        frequency = st.number_input(
+            "Claim Frequency (%)",
+            min_value=0.0,
+            max_value=100.0,
+            value=10.0
+        )
+
+        severity = st.number_input(
+            "Average Claim Amount (PKR)",
+            min_value=0,
+            value=500000
+        )
+
+        fixed_expenses = st.number_input(
+            "Fixed Annual Expenses",
+            min_value=0,
+            value=2000000
+        )
+
+        variable_expense = st.number_input(
+            "Variable Expense per Company",
+            min_value=0,
+            value=10000
+        )
+
+        calculate = st.form_submit_button(
+            "Calculate Financial Results"
+        )
+
+    if calculate:
+
+        income = customers * premium
+
+        expected_claims = (
+            customers
+            * frequency / 100
+            * severity
+        )
+
+        expenses = (
+            fixed_expenses
+            + customers * variable_expense
+        )
+
+        result = income - expected_claims - expenses
+
+        loss_ratio = (
+            expected_claims / income * 100
+            if income else 0
+        )
+
+        expense_ratio = (
+            expenses / income * 100
+            if income else 0
+        )
+
+        combined_ratio = loss_ratio + expense_ratio
+
+        contribution = (
+            premium
+            - frequency / 100 * severity
+            - variable_expense
+        )
+
+        st.subheader("Financial Dashboard")
+
+        a, b, c, d = st.columns(4)
+
+        a.metric("Premium Income", money(income))
+
+        b.metric("Expected Claims", money(expected_claims))
+
+        c.metric("Expenses", money(expenses))
+
+        d.metric("Underwriting Result", money(result))
+
+        st.divider()
+
+        st.subheader("Insurance Performance Ratios")
+
+        ratios = pd.DataFrame({
+            "Ratio": [
+                "Loss Ratio",
+                "Expense Ratio",
+                "Combined Ratio"
+            ],
+
+            "Percentage": [
+                loss_ratio,
+                expense_ratio,
+                combined_ratio
+            ]
+        })
+
+        st.dataframe(
+            ratios,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.bar_chart(
+            ratios.set_index("Ratio")
+        )
+
+        st.divider()
+
+        st.subheader("Break-even Calculation")
+
+        if contribution > 0:
+
+            break_even = math.ceil(
+                fixed_expenses / contribution
+            )
+
+            st.success(
+                f"Break-even Customers: {break_even}"
+            )
+
+        else:
+
+            st.error(
+                "Contribution per customer is zero or negative. "
+                "Break-even cannot be achieved under these assumptions."
+            )
+
+# ---------------- 7 FORMULA GUIDE ----------------
+
+elif page == "Formula Guide":
+
+    st.header("7. Formula Guide")
+
+    st.subheader("Premium Income")
+
+    st.latex(
+        r"Customers \\times Annual\\ Premium"
+    )
+
+    st.subheader("Expected Claims")
+
+    st.latex(
+        r"Customers \\times Frequency \\times Severity"
+    )
+
+    st.subheader("Underwriting Result")
+
+    st.latex(
+        r"Premium\\ Income - Claims - Expenses"
+    )
+
+    st.subheader("Loss Ratio")
+
+    st.latex(
+        r"\\frac{Claims}{Premium\\ Income}\\times100"
+    )
+
+    st.subheader("Expense Ratio")
+
+    st.latex(
+        r"\\frac{Expenses}{Premium\\ Income}\\times100"
+    )
+
+    st.subheader("Combined Ratio")
+
+    st.latex(
+        r"Loss\\ Ratio + Expense\\ Ratio"
+    )
+
+    st.subheader("Break-even Customers")
+
+    st.latex(
+        r"\\frac{Fixed\\ Expenses}{Contribution\\ per\\ Customer}"
+    )
+
+    st.info(
+        "All calculations are hypothetical and intended for an academic demonstration."
+    )
